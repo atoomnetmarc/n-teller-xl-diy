@@ -1,12 +1,12 @@
 /*
-
-Copyright 2025 Marc Ketel
-SPDX-License-Identifier: Apache-2.0
-
-*/
+ * Copyright Marc Ketel
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "DisplayManager.h"
 #include "Colors.h"
+
+#include <cstdio>
 
 // Must not be too bright. There is only 0.5A available.
 uint8_t DisplayManager::brightness = 75;
@@ -44,6 +44,14 @@ void DisplayManager::displayNumber(int16_t n, bool open) {
         showText(" HH ", COLOR_YELLOW);
         return;
     }
+
+    char text[8] = {};
+    if (n > 999) {
+        snprintf(text, sizeof(text), "%4d", n);
+    } else {
+        snprintf(text, sizeof(text), "n=%d%c", n, open ? ' ' : '.');
+    }
+    setContent(text);
 
     RgbColor colorOpenClose = open ? COLOR_GREEN : COLOR_RED;
     RgbColor color;
@@ -136,6 +144,7 @@ uint8_t DisplayManager::getPattern(char character) {
  * Shows each character using patterns and blanks unused digits.
  */
 void DisplayManager::showText(const char *text, RgbColor color) {
+    setContent(text);
     for (uint8_t i = 0; i < 4 && text[i] != '\0'; ++i) {
         uint8_t pat = getPattern(text[i]);
         showPattern(i, pat, color);
@@ -154,6 +163,18 @@ void DisplayManager::showText(const char *text, RgbColor color) {
         }
     }
     strip.Show();
+}
+
+const char *DisplayManager::content() const {
+    return mContent;
+}
+
+void DisplayManager::setContent(const char *text) {
+    uint8_t i = 0;
+    for (; i < 4 && text[i] != '\0'; ++i) {
+        mContent[i] = text[i];
+    }
+    mContent[i] = '\0';
 }
 
 /**

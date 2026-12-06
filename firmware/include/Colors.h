@@ -1,9 +1,7 @@
 /*
-
-Copyright 2025 Marc Ketel
-SPDX-License-Identifier: Apache-2.0
-
-*/
+ * Copyright Marc Ketel
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef COLORS_H
 #define COLORS_H
