@@ -68,7 +68,8 @@ bool AppConfig::begin() {
     String mac = WiFi.macAddress();
     mac.replace(":", "");
     mac.toLowerCase();
-    std::snprintf(mDefaultHostname, sizeof(mDefaultHostname), "nteller-%s", mac.c_str());
+    const char *suffix = mac.length() >= 6 ? mac.c_str() + mac.length() - 6 : mac.c_str();
+    std::snprintf(mDefaultHostname, sizeof(mDefaultHostname), "ntellerxl-%s", suffix);
 
     if (!mStorage.begin()) {
         return false;
@@ -78,7 +79,9 @@ bool AppConfig::begin() {
         return false;
     }
 
-    if (mStore.hostname()[0] == '\0') {
+    const char *stored = mStore.hostname();
+    if (stored[0] == '\0' ||
+        (std::strncmp(stored, "nteller-", 8) == 0 && std::strlen(stored) == 20)) {
         mStore.setHostname(mDefaultHostname);
     }
 

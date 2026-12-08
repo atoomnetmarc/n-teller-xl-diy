@@ -5,8 +5,10 @@
 
 #include "DisplayManager.h"
 #include "Colors.h"
+#include "SegmentGlyphs.h"
 
 #include <cstdio>
+#include <cstring>
 
 // Must not be too bright. There is only 0.5A available.
 uint8_t DisplayManager::brightness = 75;
@@ -105,6 +107,7 @@ void DisplayManager::displayNumber(int16_t n, bool open) {
  * Lights up segments based on the pattern bits using predefined pixel mappings.
  */
 void DisplayManager::showPattern(uint8_t digit, uint8_t pattern, RgbColor color) {
+    setDigitColor(digit, color);
     uint16_t base = (3 - digit) * 15; // LSD digit3 at 0-14, MSD digit0 at 45-59
 
     // Clear all 15 LEDs of this digit to off (black)
@@ -132,11 +135,11 @@ void DisplayManager::showPattern(uint8_t digit, uint8_t pattern, RgbColor color)
  * Maps ASCII character to predefined pattern index or returns undefined if invalid.
  */
 uint8_t DisplayManager::getPattern(char character) {
-    int index = (int)character - 32;
-    if (index >= 0 && index < 96) {
-        return patterns[index];
+    const int index = static_cast<int>(character) - SEGMENT_GLYPH_FIRST_ASCII;
+    if (index < 0 || index >= SEGMENT_GLYPH_COUNT) {
+        return 0;
     }
-    return PATTERN_UNDEFINED;
+    return segment_glyphs[index];
 }
 
 /**
@@ -169,6 +172,31 @@ const char *DisplayManager::content() const {
     return mContent;
 }
 
+const char *DisplayManager::colors() const {
+    return mColorText;
+}
+
+void DisplayManager::setDigitColor(uint8_t digit, RgbColor color) {
+    if (digit >= 4) {
+        return;
+    }
+    char hex[8];
+    colorToHex(hex, color);
+    const size_t offset = digit * 8;
+    std::memcpy(mColorText + offset, hex, 7);
+    mColorText[offset + 7] = digit == 3 ? '\0' : ',';
+}
+
+void DisplayManager::setAllColors(RgbColor color) {
+    for (uint8_t digit = 0; digit < 4; ++digit) {
+        setDigitColor(digit, color);
+    }
+}
+
+void DisplayManager::colorToHex(char out[8], RgbColor color) {
+    std::snprintf(out, 8, "#%02X%02X%02X", color.R, color.G, color.B);
+}
+
 void DisplayManager::setContent(const char *text) {
     uint8_t i = 0;
     for (; i < 4 && text[i] != '\0'; ++i) {
@@ -182,123 +210,23 @@ void DisplayManager::setContent(const char *text) {
  * Applies dimming to the entire strip.
  */
 void DisplayManager::all(RgbColor color) {
+    setAllColors(color);
     for (uint16_t i = 0; i < PixelCount; ++i) {
         strip.SetPixelColor(i, color);
     }
 }
 
 /**
- * Static array defining pixel offsets for each 7-segment bit.
+ * Pixel offsets per segment. Index 0 is dp, 1 is a, ... 7 is g.
+ * Glyph bit order is g, f, e, d, c, b, a, dp, so this is indexed as 7 - bit.
  */
 const uint16_t DisplayManager::segmentPixels[8][2] = {
-    {2, 0xFFFF}, // bit0=dp: pixel 2 (single)
-    {11, 12},    // bit1=a: pixels 11-12
-    {9, 10},     // bit2=b: 9-10
-    {0, 1},      // bit3=c: 0-1
-    {3, 4},      // bit4=d: 3-4
-    {5, 6},      // bit5=e: 5-6
-    {13, 14},    // bit6=f: 13-14
-    {7, 8}       // bit7=g: 7-8
-};
-
-/**
- * 7-segment led to bit mapping: dp, a, b, c, d, e, f, g.
- */
-const uint8_t DisplayManager::patterns[96] = {
-    0b00000000,        // space
-    PATTERN_UNDEFINED, // !
-    PATTERN_UNDEFINED, // "
-    PATTERN_UNDEFINED, // #
-    PATTERN_UNDEFINED, // $
-    PATTERN_UNDEFINED, // %
-    PATTERN_UNDEFINED, // &
-    PATTERN_UNDEFINED, // '
-    PATTERN_UNDEFINED, // (
-    PATTERN_UNDEFINED, // )
-    PATTERN_UNDEFINED, // *
-    PATTERN_UNDEFINED, // +
-    PATTERN_UNDEFINED, // ,
-    0b00000001,        // -
-    PATTERN_UNDEFINED, // .
-    PATTERN_UNDEFINED, // /
-    0b01111110,        // 0
-    0b00110000,        // 1
-    0b01101101,        // 2
-    0b01111001,        // 3
-    0b00110011,        // 4
-    0b01011011,        // 5
-    0b01011111,        // 6
-    0b01110000,        // 7
-    0b01111111,        // 8
-    0b01111011,        // 9
-    PATTERN_UNDEFINED, // :
-    PATTERN_UNDEFINED, // ;
-    PATTERN_UNDEFINED, // <
-    0b00001001,        // =
-    PATTERN_UNDEFINED, // >
-    PATTERN_UNDEFINED, // ?
-    PATTERN_UNDEFINED, // @
-    0b01110111,        // A
-    PATTERN_UNDEFINED, // B
-    0b01001110,        // C
-    PATTERN_UNDEFINED, // D
-    PATTERN_UNDEFINED, // E
-    0b01000111,        // F
-    PATTERN_UNDEFINED, // G
-    0b00110111,        // H
-    0b00010000,        // I
-    PATTERN_UNDEFINED, // J
-    PATTERN_UNDEFINED, // K
-    0b00001110,        // L
-    0b01110110,        // N
-    PATTERN_UNDEFINED, // M
-    0b01111110,        // O
-    0b01100111,        // P
-    0b01110011,        // Q
-    PATTERN_UNDEFINED, // R
-    0b00001111,        // T
-    PATTERN_UNDEFINED, // S
-    PATTERN_UNDEFINED, // U
-    0b00011100,        // V
-    0b00111111,        // W
-    PATTERN_UNDEFINED, // X
-    PATTERN_UNDEFINED, // Y
-    PATTERN_UNDEFINED, // Z
-    0b01001110,        // [
-    PATTERN_UNDEFINED, // backslash
-    0b01111000,        // ]
-    PATTERN_UNDEFINED, // ^
-    0b00001000,        // _
-    0b00000010,        // `
-    0b01110111,        // a
-    PATTERN_UNDEFINED, // b
-    PATTERN_UNDEFINED, // c
-    PATTERN_UNDEFINED, // d
-    PATTERN_UNDEFINED, // e
-    PATTERN_UNDEFINED, // f
-    PATTERN_UNDEFINED, // g
-    PATTERN_UNDEFINED, // h
-    PATTERN_UNDEFINED, // i
-    PATTERN_UNDEFINED, // j
-    PATTERN_UNDEFINED, // k
-    0b00001100,        // l
-    PATTERN_UNDEFINED, // m
-    0b00010101,        // n
-    0b00011101,        // o
-    PATTERN_UNDEFINED, // p
-    PATTERN_UNDEFINED, // q
-    PATTERN_UNDEFINED, // r
-    PATTERN_UNDEFINED, // s
-    0b00001111,        // t
-    PATTERN_UNDEFINED, // u
-    PATTERN_UNDEFINED, // v
-    0b00111111,        // w
-    PATTERN_UNDEFINED, // x
-    PATTERN_UNDEFINED, // y
-    PATTERN_UNDEFINED, // z
-    PATTERN_UNDEFINED, // {
-    0b00000110,        // |
-    PATTERN_UNDEFINED, // }
-    0b01000000,        // ~
-    0b00000000,        // (del)
+    {2, 0xFFFF}, // dp: pixel 2 (single)
+    {11, 12},    // a: pixels 11-12
+    {9, 10},     // b: 9-10
+    {0, 1},      // c: 0-1
+    {3, 4},      // d: 3-4
+    {5, 6},      // e: 5-6
+    {13, 14},    // f: 13-14
+    {7, 8}       // g: 7-8
 };
