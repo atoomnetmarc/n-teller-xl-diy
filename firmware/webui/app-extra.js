@@ -1,4 +1,4 @@
-// n-teller-xl-diy - app-specific tab with a four-digit 7-segment simulation.
+// n-teller-xl-diy - 7-segment hero, counter and chip cards, and a settings tab for MQTT.
 (function () {
   "use strict";
 
@@ -90,9 +90,11 @@
     return api;
   }
 
-  function buildDigits() {
-    var grid = document.getElementById("segment-grid");
-    if (!grid) return;
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function buildDigits(grid) {
     for (var i = 0; i < 4; i++) {
       var digit = SevenSegmentDigit({ className: "digit-xl" });
       grid.appendChild(digit.element);
@@ -103,10 +105,11 @@
   function applyCounter(s) {
     DevicePortal.setText("counter-checked-in", s.checkedIn);
     DevicePortal.setText("counter-space-state", s.spaceState);
+    DevicePortal.setText("counter-mqtt", s.mqttConnected ? "connected" : "disconnected");
 
     var text = String(s.display || "");
     var open = s.spaceState === "open";
-    var numeric = /^[0-9 ]+$/.test(text.replace(/\./g, ""));
+    var numeric = /^[n= 0-9]+$/.test(text);
     var colors = String(s.displayColors || "").split(",");
     if (colors.length !== digits.length) {
       colors = [];
@@ -120,19 +123,95 @@
     }
   }
 
+  function loadSettings() {
+    fetch("/api/settings")
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (s) {
+        byId("mqtt-broker").value = s.mqttBroker;
+        byId("mqtt-port").value = s.mqttPort;
+        byId("mqtt-checked-in-topic").value = s.mqttCheckedInTopic;
+        byId("mqtt-state-topic").value = s.mqttStateTopic;
+      });
+  }
+
+  function saveSettings(e) {
+    e.preventDefault();
+    var body = new URLSearchParams({
+      mqttBroker: byId("mqtt-broker").value.trim(),
+      mqttPort: byId("mqtt-port").value.trim(),
+      mqttCheckedInTopic: byId("mqtt-checked-in-topic").value.trim(),
+      mqttStateTopic: byId("mqtt-state-topic").value.trim(),
+    });
+    fetch("/api/settings", { method: "POST", body: body }).then(function (r) {
+      DevicePortal.toast(r.ok ? "MQTT settings saved" : r.status === 401 ? "Locked" : "Save failed", !r.ok);
+    });
+  }
+
+  function loadChipInfo() {
+    fetch("/api/device")
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (d) {
+        DevicePortal.setText("chip-id", d.chipId);
+        DevicePortal.setText("chip-core", d.core);
+        DevicePortal.setText("chip-sdk", d.sdk);
+        DevicePortal.setText("chip-flash", Math.round(d.flash / 1024) + " KiB");
+        DevicePortal.setText("chip-reset", d.reset);
+      });
+  }
+
+  var hero = document.createElement("div");
+  hero.innerHTML = '<div class="segment-grid"></div>';
+  buildDigits(hero.firstChild);
+  DevicePortal.setHero(hero);
+
+  var counterCard = document.createElement("div");
+  counterCard.innerHTML =
+    "<h2>Counter</h2>" +
+    '<dl class="info-rows">' +
+    '<dt>Checked in</dt><dd id="counter-checked-in">--</dd>' +
+    '<dt>Space state</dt><dd id="counter-space-state">--</dd>' +
+    '<dt>MQTT</dt><dd id="counter-mqtt">--</dd>' +
+    "</dl>";
+  DevicePortal.addCard(counterCard);
+
+  var chipCard = document.createElement("div");
+  chipCard.innerHTML =
+    "<h2>Chip</h2>" +
+    '<dl class="info-rows">' +
+    '<dt>Chip ID</dt><dd id="chip-id">--</dd>' +
+    '<dt>Core</dt><dd id="chip-core">--</dd>' +
+    '<dt>SDK</dt><dd id="chip-sdk">--</dd>' +
+    '<dt>Flash</dt><dd id="chip-flash">--</dd>' +
+    '<dt>Last reset</dt><dd id="chip-reset">--</dd>' +
+    "</dl>";
+  DevicePortal.addCard(chipCard);
+  loadChipInfo();
+
   DevicePortal.registerTab({
-    id: "counter",
-    label: "Counter",
+    id: "ntellerxl",
+    label: "n-teller-xl",
+    access: "settings",
     html:
-      '<div class="card">' +
-      "<h2>Counter</h2>" +
-      '<div id="segment-grid" class="segment-grid"></div>' +
-      '<dl class="info-rows">' +
-      "<dt>Checked in</dt><dd id=\"counter-checked-in\">--</dd>" +
-      "<dt>Space state</dt><dd id=\"counter-space-state\">--</dd>" +
-      "</dl>" +
-      "</div>",
-    init: buildDigits,
+      '<form id="settings-form" class="card" autocomplete="off">' +
+      "<h2>MQTT</h2>" +
+      '<label for="mqtt-broker">Broker host</label>' +
+      '<input type="text" id="mqtt-broker" maxlength="64" required />' +
+      '<label for="mqtt-port">Port</label>' +
+      '<input type="text" id="mqtt-port" inputmode="numeric" maxlength="5" required />' +
+      '<label for="mqtt-checked-in-topic">Checked-in topic</label>' +
+      '<input type="text" id="mqtt-checked-in-topic" maxlength="64" required />' +
+      '<label for="mqtt-state-topic">Space state topic</label>' +
+      '<input type="text" id="mqtt-state-topic" maxlength="64" required />' +
+      '<button type="submit" class="btn primary">Save MQTT</button>' +
+      "</form>",
+    init: function () {
+      byId("settings-form").addEventListener("submit", saveSettings);
+      loadSettings();
+    },
     state: applyCounter,
   });
 })();

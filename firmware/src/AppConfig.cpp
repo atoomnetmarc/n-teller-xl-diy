@@ -152,6 +152,14 @@ bool AppConfig::setStateTopic(const char *value) {
     return mExtension.save(mStorage);
 }
 
+bool AppConfig::setMqtt(const char *broker, uint16_t port, const char *checkedInTopic, const char *stateTopic) {
+    copyString(mExtension.broker, sizeof(mExtension.broker), broker);
+    mExtension.port = port;
+    copyString(mExtension.checkedInTopic, sizeof(mExtension.checkedInTopic), checkedInTopic);
+    copyString(mExtension.stateTopic, sizeof(mExtension.stateTopic), stateTopic);
+    return mExtension.save(mStorage);
+}
+
 config::ConfigStore &AppConfig::store() {
     return mStore;
 }
