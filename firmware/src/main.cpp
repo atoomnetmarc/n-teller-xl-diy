@@ -125,12 +125,51 @@ namespace {
         applyMqttConfig();
         request->send(200, "application/json", "{\"ok\":true}");
     }
+
+    // Applies one optional display argument and returns the HTTP status.
+    int applyDisplayArg(AsyncWebServerRequest *request, const char *name, long min, long max, bool (*apply)(uint8_t)) {
+        if (!request->hasArg(name)) {
+            return 200;
+        }
+        const long value = request->arg(name).toInt();
+        if (value < min || value > max) {
+            return 400;
+        }
+        return apply(static_cast<uint8_t>(value)) ? 200 : 500;
+    }
+
+    void saveDisplay(AsyncWebServerRequest *request) {
+        if (sendIfLocked(request)) {
+            return;
+        }
+        int status = applyDisplayArg(request, "style", 0, DisplayManager::StyleCount - 1, setDisplayStyle);
+        if (status == 200) {
+            status = applyDisplayArg(request, "luminance", 1, 100, setDisplayLuminance);
+        }
+        request->send(status, "application/json",
+                      status == 200   ? "{\"ok\":true}"
+                      : status == 400 ? "{\"ok\":false,\"error\":\"invalid value\"}"
+                                      : "{\"ok\":false,\"error\":\"save failed\"}");
+    }
 }
 
 void applyMqttConfig() {
     mqttClient.setServer(appConfig.mqttBroker(), appConfig.mqttPort());
     // onMqttDisconnect reconnects with the new settings.
     mqttClient.disconnect();
+}
+
+bool setDisplayStyle(uint8_t style) {
+    display.setStyle(style);
+    if (!isConfigPortalActive()) {
+        display.displayNumber(checkedin, state);
+    }
+    return appConfig.setDisplayStyle(style);
+}
+
+bool setDisplayLuminance(uint8_t percent) {
+    display.setLuminance(percent);
+    return appConfig.setDisplayLuminance(percent);
 }
 
 void setMqttEnabled(bool enabled) {
@@ -284,7 +323,9 @@ void setup() {
     Serial.println(name);
 
     Serial.println("Configuring LED strip.");
+    display.setStyle(appConfig.displayStyle());
     display.initialize();
+    display.setLuminance(appConfig.displayLuminance());
 
     Serial.println("Starting WiFi.");
     WiFi.hostname(name.c_str());
@@ -300,9 +341,10 @@ void setup() {
     devicePortal->setStatusProvider([](char *out, size_t outSize) {
         std::snprintf(out, outSize,
                       "\"checkedIn\":%d,\"spaceState\":\"%s\",\"display\":\"%s\",\"displayColors\":\"%s\","
+                      "\"displayStyle\":%u,\"displayLuminance\":%u,"
                       "\"mqttConnected\":%s",
                       checkedin, state == 1 ? "open" : "closed", display.content(), display.colors(),
-                      mqttClient.connected() ? "true" : "false");
+                      display.style(), display.luminance(), mqttClient.connected() ? "true" : "false");
     });
     devicePortal->setDeviceInfoProvider([](char *out, size_t outSize) {
         std::snprintf(out, outSize,
@@ -313,6 +355,7 @@ void setup() {
     devicePortal->setExtraRouteRegistrar([](AsyncWebServer &server) {
         server.on("/api/settings", HTTP_GET, sendSettings);
         server.on("/api/settings", HTTP_POST, saveSettings);
+        server.on("/api/display", HTTP_POST, saveDisplay);
     });
     devicePortal->setApStateCallback([](bool active) {
         if (active) {
@@ -336,17 +379,14 @@ void setup() {
 
         // All LEDS green
         display.all(COLOR_GREEN);
-        display.strip.Show();
         delay(2500);
 
         // All LEDS red
         display.all(COLOR_RED);
-        display.strip.Show();
         delay(2500);
 
         // All LEDS yellow
         display.all(COLOR_YELLOW);
-        display.strip.Show();
 
         display.showText("Conn", COLOR_YELLOW);
 

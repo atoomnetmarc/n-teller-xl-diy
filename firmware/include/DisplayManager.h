@@ -11,27 +11,40 @@
 
 class DisplayManager {
 public:
+    static constexpr uint8_t StyleCount = 11;
+    static const char *const styleNames[StyleCount];
+
     DisplayManager(uint8_t dataPin);
     void initialize();
     void displayNumber(int16_t n, bool open = true);
-    void showPattern(uint8_t digit, uint8_t pattern, RgbColor color);
     uint8_t getPattern(char character);
+    void showText(const char *text);
     void showText(const char *text, RgbColor color);
     const char *content() const;
     const char *colors() const;
-    static uint8_t brightness;
+    uint8_t style() const;
+    void setStyle(uint8_t style);
+    uint8_t luminance() const;
+    void setLuminance(uint8_t percent);
     void all(RgbColor color);
-    NeoPixelBusLg<NeoGrbFeature, NeoEsp8266Uart1Sk6812Method, NeoGammaNullMethod> strip;
 
 private:
     static constexpr uint16_t PixelCount = 60;
+    NeoPixelBusLg<NeoGrbFeature, NeoEsp8266Uart1Sk6812Method, NeoGammaNullMethod> strip;
+    RgbColor mPixels[PixelCount];
+    uint8_t mStyle = 0;
+    bool mOpen = true;
+    uint8_t mLuminance = 44; // percent
     char mContent[5] = {};
-    char mColorText[32] = {};
+    char mColorText[4 * 8 * 8] = {};
 
+    template <typename ColorFn>
+    void showPattern(uint8_t digit, uint8_t pattern, ColorFn color);
+    void showStyledText(const char *text, bool decimalPoint);
+    RgbColor styleColor(uint8_t digit, uint8_t segment, char glyph, bool open) const;
+    void show();
     void setContent(const char *text);
-    void setDigitColor(uint8_t digit, RgbColor color);
-    void setAllColors(RgbColor color);
-    static void colorToHex(char out[8], RgbColor color);
+    void setSegmentColor(uint8_t digit, uint8_t bit, RgbColor color);
 
     static const uint16_t segmentPixels[8][2];
 };

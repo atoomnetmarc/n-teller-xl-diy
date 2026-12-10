@@ -62,9 +62,44 @@ namespace {
     }
 
     void cmdDisplay(cli::SerialCli &cli, int argc, char **argv) {
-        (void)argc;
-        (void)argv;
+        if (argc == 3 && std::strcmp(argv[1], "style") == 0 && std::strcmp(argv[2], "list") != 0) {
+            for (uint8_t style = 0; style < DisplayManager::StyleCount; ++style) {
+                if (std::strcmp(argv[2], DisplayManager::styleNames[style]) == 0) {
+                    cli.writef("STYLE: %s (%s)\r\n", argv[2], setDisplayStyle(style) ? "saved" : "save failed");
+                    return;
+                }
+            }
+            cli.write("unknown style\r\n");
+        }
+        if (argc >= 2 && std::strcmp(argv[1], "style") == 0) {
+            for (uint8_t style = 0; style < DisplayManager::StyleCount; ++style) {
+                cli.writef("  %s%s\r\n", DisplayManager::styleNames[style], style == display.style() ? " (active)" : "");
+            }
+            return;
+        }
+        if (argc >= 3 && std::strcmp(argv[1], "text") == 0) {
+            char text[5] = {};
+            for (int i = 2; i < argc; ++i) {
+                std::strncat(text, i == 2 ? "" : " ", sizeof(text) - 1 - std::strlen(text));
+                std::strncat(text, argv[i], sizeof(text) - 1 - std::strlen(text));
+            }
+            display.showText(text);
+            cli.writef("DISPLAY: %s\r\n", display.content());
+            return;
+        }
+        if (argc == 3 && std::strcmp(argv[1], "luminance") == 0) {
+            const long percent = std::strtol(argv[2], nullptr, 10);
+            if (percent < 1 || percent > 100) {
+                cli.write("usage: display luminance <1-100>\r\n");
+                return;
+            }
+            cli.writef("luminance: %ld%% (%s)\r\n", percent,
+                       setDisplayLuminance(static_cast<uint8_t>(percent)) ? "saved" : "save failed");
+            return;
+        }
         cli.writef("DISPLAY: %s\r\n", display.content());
+        cli.writef("STYLE: %s\r\n", DisplayManager::styleNames[display.style()]);
+        cli.writef("LUMINANCE: %u%%\r\n", display.luminance());
         cli.writef("PORTAL: %s\r\n", isConfigPortalActive() ? "ON" : "OFF");
     }
 
@@ -222,5 +257,5 @@ void registerSerialCliCommands(cli::SerialCli &cli) {
     cli.registerCommand({"heap", [&cli](int argc, char **argv) { cmdHeap(cli, argc, argv); },
                          "Free heap overview"});
     cli.registerCommand({"display", [&cli](int argc, char **argv) { cmdDisplay(cli, argc, argv); },
-                         "Show the current display content and portal state"});
+                         "Display: display | style list | style <name> | luminance <1-100> | text <max 4 chars>"});
 }

@@ -1,4 +1,4 @@
-// n-teller-xl-diy - 7-segment hero, counter and chip cards, and a settings tab for MQTT.
+// n-teller-xl-diy - 7-segment hero, counter and chip cards, and a settings tab for MQTT and display.
 (function () {
   "use strict";
 
@@ -36,6 +36,8 @@
   // END GENERATED SEGMENT GLYPHS
 
   var DEFAULT_COLOR = "#eab308";
+  // Same order as DisplayManager::styleNames.
+  var STYLES = ["space", "rainbow", "patches", "amber", "blue", "orange-red", "yellow", "red", "pure-green", "yellow-green", "white"];
 
   var digits = [];
 
@@ -82,8 +84,10 @@
         segments.dp.classList.toggle("on", Boolean(on));
         return api;
       },
-      setColor: function (color) {
-        svg.style.setProperty("--segment-on", color);
+      setColors: function (colors) {
+        SEGMENT_NAMES.forEach(function (name, bit) {
+          segments[name].style.setProperty("--segment-on", colors[bit] || DEFAULT_COLOR);
+        });
         return api;
       },
     };
@@ -111,12 +115,13 @@
     var open = s.spaceState === "open";
     var numeric = /^[n= 0-9]+$/.test(text);
     var colors = String(s.displayColors || "").split(",");
-    if (colors.length !== digits.length) {
+    if (colors.length !== digits.length * SEGMENT_NAMES.length) {
       colors = [];
     }
 
     for (var i = 0; i < digits.length; i++) {
-      digits[i].setChar(text.charAt(i)).setColor(colors[i] || DEFAULT_COLOR);
+      var first = i * SEGMENT_NAMES.length;
+      digits[i].setChar(text.charAt(i)).setColors(colors.slice(first, first + SEGMENT_NAMES.length));
     }
     if (numeric && digits.length > 0) {
       digits[digits.length - 1].setDecimalPoint(!open);
@@ -146,6 +151,21 @@
     });
     fetch("/api/settings", { method: "POST", body: body }).then(function (r) {
       DevicePortal.toast(r.ok ? "MQTT settings saved" : r.status === 401 ? "Locked" : "Save failed", !r.ok);
+    });
+  }
+
+  function syncField(id, value) {
+    var field = byId(id);
+    if (field && typeof value === "number" && document.activeElement !== field) {
+      field.value = String(value);
+    }
+  }
+
+  function saveDisplay(e) {
+    var body = new URLSearchParams();
+    body.set(e.target.name, e.target.value);
+    fetch("/api/display", { method: "POST", body: body }).then(function (r) {
+      DevicePortal.toast(r.ok ? "Display saved" : r.status === 401 ? "Locked" : "Save failed", !r.ok);
     });
   }
 
@@ -207,11 +227,28 @@
       '<label for="mqtt-state-topic">Space state topic</label>' +
       '<input type="text" id="mqtt-state-topic" maxlength="64" required />' +
       '<button type="submit" class="btn primary">Save MQTT</button>' +
-      "</form>",
+      "</form>" +
+      '<div class="card">' +
+      "<h2>Display</h2>" +
+      '<label for="display-style">Style</label>' +
+      '<select id="display-style" name="style">' +
+      STYLES.map(function (name, i) {
+        return '<option value="' + i + '">' + name + "</option>";
+      }).join("") +
+      "</select>" +
+      '<label for="display-luminance">Luminance (%)</label>' +
+      '<input type="number" id="display-luminance" name="luminance" min="1" max="100" required />' +
+      "</div>",
     init: function () {
       byId("settings-form").addEventListener("submit", saveSettings);
+      byId("display-style").addEventListener("change", saveDisplay);
+      byId("display-luminance").addEventListener("change", saveDisplay);
       loadSettings();
     },
-    state: applyCounter,
+    state: function (s) {
+      applyCounter(s);
+      syncField("display-style", s.displayStyle);
+      syncField("display-luminance", s.displayLuminance);
+    },
   });
 })();

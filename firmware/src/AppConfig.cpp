@@ -30,11 +30,11 @@ AppConfig::AppConfig()
     : mStore(mStorage) {
 }
 
-const char *AppConfig::MqttExtension::name() const {
+const char *AppConfig::AppExtension::name() const {
     return "ntellerxl";
 }
 
-bool AppConfig::MqttExtension::load(config::Storage &storage) {
+bool AppConfig::AppExtension::load(config::Storage &storage) {
     char buffer[128];
     if (storage.getString("mqtt_broker", buffer, sizeof(buffer))) {
         copyString(broker, sizeof(broker), buffer);
@@ -46,22 +46,28 @@ bool AppConfig::MqttExtension::load(config::Storage &storage) {
         copyString(stateTopic, sizeof(stateTopic), buffer);
     }
     port = static_cast<uint16_t>(storage.getInt("mqtt_port", port));
+    displayStyle = static_cast<uint8_t>(storage.getInt("display_style", displayStyle));
+    displayLuminance = static_cast<uint8_t>(storage.getInt("display_luminance", displayLuminance));
     return true;
 }
 
-bool AppConfig::MqttExtension::save(config::Storage &storage) const {
+bool AppConfig::AppExtension::save(config::Storage &storage) const {
     bool ok = storage.putString("mqtt_broker", broker);
     ok = storage.putString("mqtt_checked_in_topic", checkedInTopic) && ok;
     ok = storage.putString("mqtt_state_topic", stateTopic) && ok;
     ok = storage.putInt("mqtt_port", port) && ok;
+    ok = storage.putInt("display_style", displayStyle) && ok;
+    ok = storage.putInt("display_luminance", displayLuminance) && ok;
     return ok;
 }
 
-void AppConfig::MqttExtension::clear() {
+void AppConfig::AppExtension::clear() {
     copyString(broker, sizeof(broker), "revspace.nl");
     copyString(checkedInTopic, sizeof(checkedInTopic), "revspace/doorduino/checked-in");
     copyString(stateTopic, sizeof(stateTopic), "revspace/state");
     port = 1883;
+    displayStyle = 0;
+    displayLuminance = 44;
 }
 
 bool AppConfig::begin() {
@@ -117,6 +123,14 @@ const char *AppConfig::stateTopic() const {
     return mExtension.stateTopic;
 }
 
+uint8_t AppConfig::displayStyle() const {
+    return mExtension.displayStyle;
+}
+
+uint8_t AppConfig::displayLuminance() const {
+    return mExtension.displayLuminance;
+}
+
 size_t AppConfig::wifiNetworkCount() const {
     return mStore.wifiNetworkCount();
 }
@@ -157,6 +171,16 @@ bool AppConfig::setMqtt(const char *broker, uint16_t port, const char *checkedIn
     mExtension.port = port;
     copyString(mExtension.checkedInTopic, sizeof(mExtension.checkedInTopic), checkedInTopic);
     copyString(mExtension.stateTopic, sizeof(mExtension.stateTopic), stateTopic);
+    return mExtension.save(mStorage);
+}
+
+bool AppConfig::setDisplayStyle(uint8_t value) {
+    mExtension.displayStyle = value;
+    return mExtension.save(mStorage);
+}
+
+bool AppConfig::setDisplayLuminance(uint8_t value) {
+    mExtension.displayLuminance = value;
     return mExtension.save(mStorage);
 }
 

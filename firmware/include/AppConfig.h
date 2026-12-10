@@ -21,6 +21,8 @@ public:
     uint16_t mqttPort() const;
     const char *checkedInTopic() const;
     const char *stateTopic() const;
+    uint8_t displayStyle() const;
+    uint8_t displayLuminance() const;
 
     size_t wifiNetworkCount() const;
     const config::WifiNetwork &wifiNetwork(size_t index) const;
@@ -31,11 +33,13 @@ public:
     bool setCheckedInTopic(const char *value);
     bool setStateTopic(const char *value);
     bool setMqtt(const char *broker, uint16_t port, const char *checkedInTopic, const char *stateTopic);
+    bool setDisplayStyle(uint8_t value);
+    bool setDisplayLuminance(uint8_t value);
 
     config::ConfigStore &store();
 
 private:
-    class MqttExtension : public config::Extension {
+    class AppExtension : public config::Extension {
     public:
         const char *name() const override;
         bool load(config::Storage &storage) override;
@@ -46,11 +50,13 @@ private:
         char checkedInTopic[65] = "revspace/doorduino/checked-in";
         char stateTopic[65] = "revspace/state";
         uint16_t port = 1883;
+        uint8_t displayStyle = 0;
+        uint8_t displayLuminance = 44;
     };
 
     config::esp8266::LittleFsFileStorage mStorage;
     config::ConfigStore mStore;
-    MqttExtension mExtension;
+    AppExtension mExtension;
 };
 
 extern AppConfig appConfig;
