@@ -143,3 +143,6 @@ def generate(force=False):
 
 if __name__ == "__main__":
     generate(force="--force" in sys.argv)
+else:
+    # PlatformIO extra-script entry point
+    generate()

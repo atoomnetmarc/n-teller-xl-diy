@@ -417,7 +417,7 @@ void setup() {
 
 /**
  * Arduino loop function.
- * Updates mDNS and the double reset detector on each pass.
+ * Handles serial commands, WiFi reconnects, the web server, mDNS, and the double reset detector on each pass.
  */
 void loop() {
     while (Serial.available()) {

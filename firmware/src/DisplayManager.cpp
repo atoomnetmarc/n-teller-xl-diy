@@ -45,10 +45,12 @@ namespace {
         {0.5f, 0.5f}   // g
     };
 
-    // Proven load on the 0.5A supply: all LEDs yellow at the configured luminance.
+    // Frame power budget: all LEDs yellow at the configured luminance.
+    // At the default luminance of 44% this is the proven load on a 0.5A supply.
     constexpr uint32_t ChannelSumPerPixel = 128 + 255;
 
     // Luminance 100% drives the LEDs at 67%: about 750mA with "8888" lit.
+    // That needs the 1A supply from the README.
     constexpr uint32_t MaxLuminancePercent = 67;
 }
 
@@ -159,7 +161,7 @@ RgbColor DisplayManager::styleColor(uint8_t digit, uint8_t segment, char glyph, 
 
 /**
  * Sends the frame to the LED strip.
- * Lowers the luminance when the frame draws more power than the proven load.
+ * Lowers the luminance when the frame draws more power than the budget.
  */
 void DisplayManager::show() {
     uint32_t channelSum = 0;
