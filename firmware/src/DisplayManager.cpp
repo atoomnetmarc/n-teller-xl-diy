@@ -62,7 +62,7 @@ DisplayManager::DisplayManager(uint8_t dataPin)
 
 /**
  * Initializes the LED strip display.
- * Begins the NeoPixel strip and shows all blue LEDs.
+ * Starts the NeoPixel strip and makes all LEDs blue.
  */
 void DisplayManager::initialize() {
     strip.Begin();
@@ -71,7 +71,8 @@ void DisplayManager::initialize() {
 
 /**
  * Displays a number on the 7-segment LED display in the active style.
- * The decimal point of the last digit marks a closed space; handles out-of-range values.
+ * The decimal point of the last digit marks a closed space.
+ * Out-of-range values show " -- " or " HH ".
  */
 void DisplayManager::displayNumber(int16_t n, bool open) {
     char text[8] = {};
@@ -116,7 +117,7 @@ void DisplayManager::showStyledText(const char *text, bool decimalPoint) {
 
 /**
  * Writes a 7-segment pattern for a specific digit position into the frame.
- * color(segment) gives the color of each segment; unlit segments are black.
+ * color(segment) gives the color of each segment. Unlit segments are black.
  */
 template <typename ColorFn>
 void DisplayManager::showPattern(uint8_t digit, uint8_t pattern, ColorFn color) {
@@ -128,7 +129,7 @@ void DisplayManager::showPattern(uint8_t digit, uint8_t pattern, ColorFn color) 
         const RgbColor segmentColor = color(segment);
         setSegmentColor(digit, bit, segmentColor);
         for (uint16_t offset : segmentPixels[segment]) {
-            if (offset != 0xFFFF) { // Skip sentinel value for single-LED segments like dp
+            if (offset != 0xFFFF) { // 0xFFFF marks a missing second LED, as in dp
                 mPixels[base + offset] = (pattern & (1 << bit)) ? segmentColor : RgbColor(0);
             }
         }
@@ -175,8 +176,8 @@ void DisplayManager::show() {
 }
 
 /**
- * Retrieves the 7-segment pattern for a given character.
- * Maps ASCII character to predefined pattern index or returns undefined if invalid.
+ * Returns the 7-segment pattern of an ASCII character.
+ * An unknown character gives 0 (blank).
  */
 uint8_t DisplayManager::getPattern(char character) {
     const int index = static_cast<int>(character) - SEGMENT_GLYPH_FIRST_ASCII;
@@ -258,7 +259,7 @@ void DisplayManager::all(RgbColor color) {
 
 /**
  * Pixel offsets per segment. Index 0 is dp, 1 is a, ... 7 is g.
- * Glyph bit order is g, f, e, d, c, b, a, dp, so this is indexed as 7 - bit.
+ * Glyph bit order is g, f, e, d, c, b, a, dp, so the index is 7 - bit.
  */
 const uint16_t DisplayManager::segmentPixels[8][2] = {
     {2, 0xFFFF}, // dp: pixel 2 (single)

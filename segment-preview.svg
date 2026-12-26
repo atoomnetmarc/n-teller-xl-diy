@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Standalone preview of the datasheet-traced 7-segment digit for n-teller-xl.
-  Segment outlines were traced from the Luckylight KW1-2301AVB datasheet
-  illustration (2.3 inch single digit). Shows "n=13" with firmware colors
+  The segment outlines are traced from the illustration in the Luckylight
+  KW1-2301AVB datasheet (2.3 inch single digit). Shows "n=13" with firmware colors
   for an open space. The decimal point is off.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460">

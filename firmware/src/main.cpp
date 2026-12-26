@@ -52,8 +52,7 @@ static uint32_t lastWifiAttemptMs = 0;
 static bool mqttEnabled = true;
 
 /**
- * Connects to the MQTT server.
- * Initiates the MQTT client connection.
+ * Starts the connection to the MQTT server.
  */
 void connectToMqtt() {
     if (!mqttEnabled) {
@@ -207,8 +206,8 @@ void stopConfigPortal() {
 }
 
 /**
- * Handles WiFi connection event.
- * Displays "viFi" on the LED strip and initiates MQTT connection.
+ * Handles the WiFi connection event.
+ * Displays "viFi" on the LED strip and starts the MQTT connection.
  */
 void onWifiConnect(const WiFiEventStationModeGotIP &event) {
     if (!isConfigPortalActive()) {
@@ -219,8 +218,8 @@ void onWifiConnect(const WiFiEventStationModeGotIP &event) {
 }
 
 /**
- * Handles WiFi disconnection event.
- * Logs the disconnection and detaches MQTT reconnect timer.
+ * Handles the WiFi disconnection event.
+ * Logs the disconnection and stops the MQTT reconnect timer.
  */
 void onWifiDisconnect(const WiFiEventStationModeDisconnected &event) {
     Serial.println("WiFi has disconnected.");
@@ -228,7 +227,7 @@ void onWifiDisconnect(const WiFiEventStationModeDisconnected &event) {
 }
 
 /**
- * Handles MQTT subscription acknowledgment.
+ * Handles the MQTT subscription acknowledgment.
  * Logs the successful subscription.
  */
 void onMqttSubscribe(uint16_t packetId, uint8_t qos) {
@@ -236,8 +235,8 @@ void onMqttSubscribe(uint16_t packetId, uint8_t qos) {
 }
 
 /**
- * Handles MQTT connection event.
- * Displays "MQtt" on LED strip, logs connection, and subscribes to topics.
+ * Handles the MQTT connection event.
+ * Displays "MQtt" on the LED strip, logs the connection, and subscribes to the topics.
  */
 void onMqttConnect(bool sessionPresent) {
     if (!isConfigPortalActive()) {
@@ -250,8 +249,8 @@ void onMqttConnect(bool sessionPresent) {
 }
 
 /**
- * Handles MQTT disconnection event.
- * Logs disconnection and schedules reconnect if WiFi is connected.
+ * Handles the MQTT disconnection event.
+ * Logs the disconnection and schedules a reconnect if WiFi is connected.
  */
 void onMqttDisconnect(AsyncMqttClientDisconnectReason reason) {
     Serial.println("I seem to be disconnected from the MQTT server.");
@@ -263,7 +262,7 @@ void onMqttDisconnect(AsyncMqttClientDisconnectReason reason) {
 
 /**
  * Handles incoming MQTT messages.
- * Processes payloads for checked-in count and state topics, updates display accordingly.
+ * Reads the checked-in count and the state from their topics and updates the display.
  */
 void onMqttMessage(char *topic, char *payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total) {
     String topicString = topic;
@@ -271,7 +270,7 @@ void onMqttMessage(char *topic, char *payload, AsyncMqttClientMessageProperties 
     Serial.print("A MQTT message has arrived on topic: ");
     Serial.println(topicString);
 
-    // Do nothing if unexpected length is being published.
+    // Ignore payloads that are longer than expected.
     if (len > 32) {
         Serial.println("Ignoring payload.");
         return;
@@ -304,7 +303,8 @@ void onMqttMessage(char *topic, char *payload, AsyncMqttClientMessageProperties 
 
 /**
  * Arduino setup function.
- * Initializes serial, display, WiFi, MQTT, mDNS, and web server; handles double reset for WiFi config.
+ * Initializes serial, display, WiFi, MQTT, mDNS, and the web server.
+ * Starts the config AP after a double reset.
  */
 void setup() {
     drd = new DoubleResetDetector(DRD_TIMEOUT, DRD_ADDRESS);
@@ -374,18 +374,18 @@ void setup() {
         devicePortal->startConfigAp();
     } else {
 
-        // All LEDS are currently blue
+        // All LEDs are blue now
         delay(2500);
 
-        // All LEDS green
+        // All LEDs green
         display.all(COLOR_GREEN);
         delay(2500);
 
-        // All LEDS red
+        // All LEDs red
         display.all(COLOR_RED);
         delay(2500);
 
-        // All LEDS yellow
+        // All LEDs yellow
         display.all(COLOR_YELLOW);
 
         display.showText("Conn", COLOR_YELLOW);
@@ -417,7 +417,7 @@ void setup() {
 
 /**
  * Arduino loop function.
- * Updates mDNS and double reset detector periodically.
+ * Updates mDNS and the double reset detector on each pass.
  */
 void loop() {
     while (Serial.available()) {

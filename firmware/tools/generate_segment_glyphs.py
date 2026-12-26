@@ -4,9 +4,9 @@
 The vendor table uses bit 0 = a ... bit 6 = g, bit 7 = dp. The teller firmware
 uses bit 0 = g ... bit 6 = a, bit 7 = dp, so bits 0..6 are reversed here.
 
-Run standalone or as a PlatformIO pre-script. Regeneration is skipped when the
-outputs are newer than the vendor source. A missing vendor file is non-fatal
-when the generated files already exist, as in n-teller-fsd.
+Run standalone or as a PlatformIO pre-script. The script skips regeneration when
+the outputs are newer than the vendor source. A missing vendor file is not an
+error when the generated files already exist, as in n-teller-fsd.
 """
 
 import re
