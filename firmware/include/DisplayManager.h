@@ -7,7 +7,7 @@
 #define DISPLAY_MANAGER_H
 
 #include "Colors.h"
-#include <NeoPixelBusLg.h>
+#include "Platform.h"
 
 class DisplayManager {
 public:
@@ -30,7 +30,8 @@ public:
 
 private:
     static constexpr uint16_t PixelCount = 60;
-    NeoPixelBusLg<NeoGrbFeature, NeoEsp8266Uart1Sk6812Method, NeoGammaNullMethod> strip;
+    NeoPixelBusLg<NeoGrbFeature, platform::LedMethod, NeoGammaNullMethod> strip;
+    platform::Mutex mMutex;
     RgbColor mPixels[PixelCount];
     uint8_t mStyle = 0;
     bool mOpen = true;

@@ -6,7 +6,6 @@
 #include "SerialCliCommands.h"
 
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
 
 #include <AsyncMqttClient.h>
 #include <ConfigStoreCli.h>
@@ -45,20 +44,20 @@ namespace {
         (void)argc;
         (void)argv;
         cli.writef("VERSION: %s\r\n", PRODUCT_VERSION);
-        cli.writef("CHIP ID: %06X\r\n", ESP.getChipId());
-        cli.writef("CORE: %s\r\n", ESP.getCoreVersion().c_str());
+        cli.writef("CHIP ID: %06X\r\n", platform::chipId());
+        cli.writef("CORE: %s\r\n", String(ESP.getCoreVersion()).c_str());
         cli.writef("SDK: %s\r\n", ESP.getSdkVersion());
-        cli.writef("FLASH: %u bytes\r\n", ESP.getFlashChipRealSize());
+        cli.writef("FLASH: %u bytes\r\n", platform::flashSize());
         cli.writef("SKETCH: %u bytes, %u bytes free\r\n", ESP.getSketchSize(), ESP.getFreeSketchSpace());
-        cli.writef("RESET: %s\r\n", ESP.getResetReason().c_str());
+        cli.writef("RESET: %s\r\n", platform::resetReason().c_str());
     }
 
     void cmdHeap(cli::SerialCli &cli, int argc, char **argv) {
         (void)argc;
         (void)argv;
         cli.writef("HEAP FREE: %u bytes\r\n", ESP.getFreeHeap());
-        cli.writef("HEAP MAX BLOCK: %u bytes\r\n", ESP.getMaxFreeBlockSize());
-        cli.writef("HEAP FRAGMENTATION: %u%%\r\n", ESP.getHeapFragmentation());
+        cli.writef("HEAP MAX BLOCK: %u bytes\r\n", platform::maxFreeBlock());
+        cli.writef("HEAP FRAGMENTATION: %u%%\r\n", platform::heapFragmentation());
     }
 
     void cmdDisplay(cli::SerialCli &cli, int argc, char **argv) {

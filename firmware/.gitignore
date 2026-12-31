@@ -2,3 +2,4 @@
 .vscode
 local_env.ini
 include/WebContent.h
+src/idf_component.yml

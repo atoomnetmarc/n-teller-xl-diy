@@ -5,8 +5,6 @@
 
 #include "AppConfig.h"
 
-#include <ESP8266WiFi.h>
-
 #include <cstdio>
 #include <cstring>
 
@@ -39,25 +37,25 @@ bool AppConfig::AppExtension::load(config::Storage &storage) {
     if (storage.getString("mqtt_broker", buffer, sizeof(buffer))) {
         copyString(broker, sizeof(broker), buffer);
     }
-    if (storage.getString("mqtt_checked_in_topic", buffer, sizeof(buffer))) {
+    if (storage.getString(platform::CHECKED_IN_TOPIC_KEY, buffer, sizeof(buffer))) {
         copyString(checkedInTopic, sizeof(checkedInTopic), buffer);
     }
-    if (storage.getString("mqtt_state_topic", buffer, sizeof(buffer))) {
+    if (storage.getString(platform::STATE_TOPIC_KEY, buffer, sizeof(buffer))) {
         copyString(stateTopic, sizeof(stateTopic), buffer);
     }
     port = static_cast<uint16_t>(storage.getInt("mqtt_port", port));
     displayStyle = static_cast<uint8_t>(storage.getInt("display_style", displayStyle));
-    displayLuminance = static_cast<uint8_t>(storage.getInt("display_luminance", displayLuminance));
+    displayLuminance = static_cast<uint8_t>(storage.getInt(platform::LUMINANCE_KEY, displayLuminance));
     return true;
 }
 
 bool AppConfig::AppExtension::save(config::Storage &storage) const {
     bool ok = storage.putString("mqtt_broker", broker);
-    ok = storage.putString("mqtt_checked_in_topic", checkedInTopic) && ok;
-    ok = storage.putString("mqtt_state_topic", stateTopic) && ok;
+    ok = storage.putString(platform::CHECKED_IN_TOPIC_KEY, checkedInTopic) && ok;
+    ok = storage.putString(platform::STATE_TOPIC_KEY, stateTopic) && ok;
     ok = storage.putInt("mqtt_port", port) && ok;
     ok = storage.putInt("display_style", displayStyle) && ok;
-    ok = storage.putInt("display_luminance", displayLuminance) && ok;
+    ok = storage.putInt(platform::LUMINANCE_KEY, displayLuminance) && ok;
     return ok;
 }
 
@@ -71,12 +69,8 @@ void AppConfig::AppExtension::clear() {
 }
 
 bool AppConfig::begin() {
-    String mac = WiFi.macAddress();
-    mac.replace(":", "");
-    mac.toLowerCase();
-    const char *suffix = mac.length() >= 6 ? mac.c_str() + mac.length() - 6 : mac.c_str();
     char defaultHostname[33];
-    std::snprintf(defaultHostname, sizeof(defaultHostname), "ntellerxl-%s", suffix);
+    std::snprintf(defaultHostname, sizeof(defaultHostname), "ntellerxl-%06x", platform::chipId());
 
     if (!mStorage.begin()) {
         return false;

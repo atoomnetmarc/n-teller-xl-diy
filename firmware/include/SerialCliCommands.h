@@ -7,6 +7,8 @@
 
 #include <SerialCli.h>
 
+#include <cstdint>
+
 bool startConfigPortal();
 void stopConfigPortal();
 bool isConfigPortalActive();

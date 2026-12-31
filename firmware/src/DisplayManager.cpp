@@ -104,6 +104,7 @@ void DisplayManager::showText(const char *text) {
  * Displays text in the active style. decimalPoint lights the dp of the last digit.
  */
 void DisplayManager::showStyledText(const char *text, bool decimalPoint) {
+    const std::lock_guard<platform::Mutex> lock(mMutex);
     setContent(text);
     for (uint8_t digit = 0; digit < 4; ++digit) {
         uint8_t pattern = getPattern(mContent[digit]);
@@ -194,6 +195,7 @@ uint8_t DisplayManager::getPattern(char character) {
  * Blanks unused digits.
  */
 void DisplayManager::showText(const char *text, RgbColor color) {
+    const std::lock_guard<platform::Mutex> lock(mMutex);
     setContent(text);
     for (uint8_t digit = 0; digit < 4; ++digit) {
         showPattern(digit, getPattern(mContent[digit]), [color](uint8_t) { return color; });
@@ -228,6 +230,7 @@ uint8_t DisplayManager::luminance() const {
 }
 
 void DisplayManager::setLuminance(uint8_t percent) {
+    const std::lock_guard<platform::Mutex> lock(mMutex);
     if (percent >= 1 && percent <= 100) {
         mLuminance = percent;
         show();
@@ -248,6 +251,7 @@ void DisplayManager::setContent(const char *text) {
  * Sets all LEDs to the specified color.
  */
 void DisplayManager::all(RgbColor color) {
+    const std::lock_guard<platform::Mutex> lock(mMutex);
     for (uint8_t digit = 0; digit < 4; ++digit) {
         for (uint8_t bit = 0; bit < 8; ++bit) {
             setSegmentColor(digit, bit, color);

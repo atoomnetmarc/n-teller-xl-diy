@@ -8,7 +8,8 @@
 #include <Arduino.h>
 
 #include <ConfigStore.h>
-#include <esp8266/LittleFsFileStorage.h>
+
+#include "Platform.h"
 
 class AppConfig {
 public:
@@ -54,7 +55,7 @@ private:
         uint8_t displayLuminance = 44;
     };
 
-    config::esp8266::LittleFsFileStorage mStorage;
+    platform::ConfigStorage mStorage;
     config::ConfigStore mStore;
     AppExtension mExtension;
 };

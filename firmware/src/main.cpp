@@ -5,14 +5,13 @@
 
 #include <Arduino.h>
 
-#include <ESP8266WiFi.h>
-#include <ESP8266WiFiMulti.h>
-#include <ESP8266mDNS.h>
 #include <Ticker.h>
 
 #include "AppConfig.h"
 #include "Colors.h"
 #include "DisplayManager.h"
+#include "Pins.h"
+#include "Platform.h"
 #include "SerialCliCommands.h"
 #include <AsyncMqttClient.h>
 #include <DevicePortal.h>
@@ -23,10 +22,8 @@
 #include <cstring>
 #include <memory>
 
-#define ESP8266_DRD_USE_RTC       true
-#define DOUBLERESETDETECTOR_DEBUG true
-#define DRD_TIMEOUT               2
-#define DRD_ADDRESS               0
+#define DRD_TIMEOUT 2
+#define DRD_ADDRESS 0
 #include <ESP_DoubleResetDetector.h>
 DoubleResetDetector *drd;
 
@@ -35,19 +32,17 @@ static cli::SerialCli serialCli([](const char *data, size_t len) {
 },
                                 "n-teller-xl-diy - Serial Commands");
 
-DisplayManager display(4);
+DisplayManager display(LED_DATA_PIN);
 
 String name;
 
 AsyncMqttClient mqttClient;
 Ticker mqttReconnectTimer;
 
-WiFiEventHandler wifiConnectHandler;
-WiFiEventHandler wifiDisconnectHandler;
-
-ESP8266WiFiMulti wifiMulti;
+platform::WifiMulti wifiMulti;
 static const uint32_t WIFI_RETRY_MS = 10000;
 static uint32_t lastWifiAttemptMs = 0;
+static volatile bool wifiReloadRequested = false; // Set by the web server, handled in the loop
 
 static bool mqttEnabled = true;
 
@@ -182,7 +177,7 @@ void setMqttEnabled(bool enabled) {
 }
 
 void reloadWifiNetworks() {
-    wifiMulti.cleanAPlist();
+    platform::clearNetworks(wifiMulti);
     for (size_t i = 0; i < appConfig.wifiNetworkCount(); ++i) {
         const config::WifiNetwork &network = appConfig.wifiNetwork(i);
         wifiMulti.addAP(network.ssid, network.pass);
@@ -209,7 +204,7 @@ void stopConfigPortal() {
  * Handles the WiFi connection event.
  * Displays "viFi" on the LED strip and starts the MQTT connection.
  */
-void onWifiConnect(const WiFiEventStationModeGotIP &event) {
+void onWifiConnect() {
     if (!isConfigPortalActive()) {
         display.showText("viFi", COLOR_YELLOW);
     }
@@ -221,7 +216,7 @@ void onWifiConnect(const WiFiEventStationModeGotIP &event) {
  * Handles the WiFi disconnection event.
  * Logs the disconnection and stops the MQTT reconnect timer.
  */
-void onWifiDisconnect(const WiFiEventStationModeDisconnected &event) {
+void onWifiDisconnect() {
     Serial.println("WiFi has disconnected.");
     mqttReconnectTimer.detach();
 }
@@ -328,8 +323,7 @@ void setup() {
     display.setLuminance(appConfig.displayLuminance());
 
     Serial.println("Starting WiFi.");
-    WiFi.hostname(name.c_str());
-    WiFi.setSleepMode(WIFI_NONE_SLEEP);
+    platform::beginWifi(name.c_str());
 
     devicePortal.reset(new portal::DevicePortal(appConfig.store(), portalConfig()));
     devicePortal->setPasswordVerifier([](const char *password, const char *hash) {
@@ -349,8 +343,8 @@ void setup() {
     devicePortal->setDeviceInfoProvider([](char *out, size_t outSize) {
         std::snprintf(out, outSize,
                       "\"chipId\":\"%06X\",\"core\":\"%s\",\"sdk\":\"%s\",\"flash\":%u,\"reset\":\"%s\"",
-                      ESP.getChipId(), ESP.getCoreVersion().c_str(), ESP.getSdkVersion(),
-                      ESP.getFlashChipRealSize(), ESP.getResetReason().c_str());
+                      platform::chipId(), String(ESP.getCoreVersion()).c_str(), ESP.getSdkVersion(),
+                      platform::flashSize(), platform::resetReason().c_str());
     });
     devicePortal->setExtraRouteRegistrar([](AsyncWebServer &server) {
         server.on("/api/settings", HTTP_GET, sendSettings);
@@ -364,7 +358,7 @@ void setup() {
             display.displayNumber(checkedin, state);
         }
     });
-    devicePortal->setCredentialsChangedCallback(reloadWifiNetworks);
+    devicePortal->setCredentialsChangedCallback([]() { wifiReloadRequested = true; });
     devicePortal->begin();
 
     reloadWifiNetworks();
@@ -395,8 +389,7 @@ void setup() {
         }
     }
 
-    wifiConnectHandler = WiFi.onStationModeGotIP(onWifiConnect);
-    wifiDisconnectHandler = WiFi.onStationModeDisconnected(onWifiDisconnect);
+    platform::onWifiChange(onWifiConnect, onWifiDisconnect);
 
     mqttClient.onConnect(onMqttConnect);
     mqttClient.onDisconnect(onMqttDisconnect);
@@ -423,12 +416,16 @@ void loop() {
     while (Serial.available()) {
         serialCli.feed(static_cast<char>(Serial.read()));
     }
+    if (wifiReloadRequested) {
+        wifiReloadRequested = false;
+        reloadWifiNetworks();
+    }
     if (!isConfigPortalActive() && appConfig.wifiNetworkCount() > 0 && !WiFi.isConnected() &&
         (lastWifiAttemptMs == 0 || millis() - lastWifiAttemptMs >= WIFI_RETRY_MS)) {
         lastWifiAttemptMs = millis();
         wifiMulti.run();
     }
     devicePortal->loop();
-    MDNS.update();
+    platform::loop();
     drd->loop();
 }
