@@ -8,12 +8,16 @@
 
 n-teller-xl-diy is an IoT device that displays the number of [checked-in participants and visitors](https://revspace.nl/N) at the hackerspace called [Revelation Space (or RevSpace)](https://revspace.nl).
 
-It connects to the [RevSpace MQTT server](https://revspace.nl/MQTT) via WiFi using an ESP8266.
+It connects to the [RevSpace MQTT server](https://revspace.nl/MQTT) via WiFi using a Wemos D1 mini (ESP8266) or a Lolin S2 Mini (ESP32-S2).
 
 It subscribes to [a few topics of interest](https://revspace.nl/MQTT#Topics) on that server:
 
 - revspace/[doorduino](https://revspace.nl/Doorduino3)/checked-in: the current total of checked-in people.
 - revspace/[state](https://revspace.nl/Spacestatus): the current state (open or closed) of the hackerspace.
+
+# Demo
+
+The firmware also runs on an emulated ESP32-S2 in the browser, with live or simulated data of the hackerspace. See [demo/README.md](demo/README.md).
 
 # Schematic
 
@@ -49,6 +53,15 @@ Use a 5V power supply that can provide at least 1A.
 # Firmware
 
 Compile and flash the firmware in the [firmware directory](firmware/). You need [PlatformIO](https://platformio.org/) for this. I recommend installing the [PlatformIO extension for VSCode](https://platformio.org/install/ide?install=vscode).
+
+The firmware supports two boards that fit in the same socket. Select the PlatformIO environment for your board:
+
+| Board | Environment |
+| ----- | ----------- |
+| Wemos D1 mini (ESP8266) | `d1_mini-serial` |
+| Lolin S2 Mini (ESP32-S2) | `lolin_s2_mini-serial` |
+
+The S2 Mini support is tested only in the [browser demo](demo/README.md), not on real hardware.
 
 # Configure WiFi
 

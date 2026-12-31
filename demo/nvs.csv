@@ -1,0 +1,5 @@
+key,type,encoding,value
+ntellerxl,namespace,,
+hostname,data,string,ntellerxl
+wifi0_ssid,data,string,n-teller-xl-demo
+wifi0_pass,data,string,
