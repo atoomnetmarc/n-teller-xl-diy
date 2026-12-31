@@ -17,6 +17,8 @@ It subscribes to [a few topics of interest](https://revspace.nl/MQTT#Topics) on 
 
 # Demo
 
+Try n-teller-xl-diy in your browser: <https://atoomnetmarc.github.io/n-teller-xl-diy/>
+
 The firmware also runs on an emulated ESP32-S2 in the browser, with live or simulated data of the hackerspace. See [demo/README.md](demo/README.md).
 
 # Schematic
