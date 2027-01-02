@@ -2,6 +2,8 @@
 
 This demo runs the n-teller-xl-diy firmware on an emulated ESP32-S2 in the browser. The page shows the device with its LEDs, the serial console and the web page of the device. The visitor installs nothing.
 
+`www/demo.css` gives the page the look of [DevicePortal](https://github.com/atoomnetmarc/DevicePortal).
+
 # Build and run
 
 You need PlatformIO, Python 3 and curl.
